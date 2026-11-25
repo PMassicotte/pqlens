@@ -558,6 +558,14 @@ fn format_rows(
                                     .collect();
                                 format!("POLYGON({})", rings.join(", "))
                             }
+                            Geometry::MultiPoint(np) => {
+                                let coords: Vec<String> = np
+                                    .points
+                                    .iter()
+                                    .map(|p| format!("{} {}", p.x, p.y))
+                                    .collect();
+                                format!("MULTIPOINT({})", coords.join(", "))
+                            }
                             Geometry::UnimplementedType(ty) => {
                                 format!("Unsupported geometry type {ty}")
                             }

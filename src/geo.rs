@@ -1,9 +1,11 @@
 mod linestring;
+mod multipoints;
 mod point;
 mod polygon;
 mod wkb;
 
 pub(crate) use linestring::LineString;
+pub(crate) use multipoints::MultiPoint;
 pub(crate) use point::Point;
 pub(crate) use polygon::Polygon;
 
@@ -14,6 +16,7 @@ pub(crate) enum Geometry {
     Point(Point),
     LineString(LineString),
     Polygon(Polygon),
+    MultiPoint(MultiPoint),
     UnimplementedType(u32),
 }
 
@@ -33,6 +36,7 @@ impl Geometry {
             1 => Point::read(reader).into(),
             2 => LineString::read(reader).into(),
             3 => Polygon::read(reader).into(),
+            4 => MultiPoint::read(reader).into(),
             other => Geometry::UnimplementedType(other),
         }
     }
@@ -53,6 +57,12 @@ impl From<LineString> for Geometry {
 impl From<Polygon> for Geometry {
     fn from(poly: Polygon) -> Self {
         Geometry::Polygon(poly)
+    }
+}
+
+impl From<MultiPoint> for Geometry {
+    fn from(mp: MultiPoint) -> Self {
+        Geometry::MultiPoint(mp)
     }
 }
 
@@ -126,5 +136,19 @@ mod test {
         });
 
         assert_eq!(geometry, expected);
+    }
+
+    #[test]
+    fn parse_simple_multipoint_binary() {
+        let hex = "0104000000020000000101000000000000000000F03F0000000000000040010100000000000000000008400000000000001040";
+        let bytes = hex_to_bytes(hex);
+        let geometry = Geometry::from_wkb(&bytes);
+
+        assert_eq!(
+            geometry,
+            Geometry::MultiPoint(MultiPoint {
+                points: vec![Point { x: 1.0, y: 2.0 }, Point { x: 3.0, y: 4.0 }]
+            })
+        );
     }
 }
