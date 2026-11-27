@@ -1,14 +1,10 @@
-// https://libgeos.org/specifications/wkb/
-
 mod linestring;
-mod multipoints;
 mod point;
 mod polygon;
 mod wkb;
 
 pub(crate) use linestring::{LineString, MultiLineString};
-pub(crate) use multipoints::MultiPoint;
-pub(crate) use point::Point;
+pub(crate) use point::{MultiPoint, Point};
 pub(crate) use polygon::Polygon;
 
 use wkb::WkbReader;

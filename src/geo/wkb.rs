@@ -13,6 +13,18 @@ impl<'a> WkbReader<'a> {
         }
     }
 
+    pub(super) fn read_multi<T>(&mut self, f: impl Fn(&mut Self) -> T) -> Vec<T> {
+        let n = self.read_u32();
+
+        (0..n)
+            .map(|_| {
+                self.read_byte_order();
+                let _ty = self.read_u32();
+                f(self)
+            })
+            .collect()
+    }
+
     pub(super) fn read_byte_order(&mut self) {
         self.little_endian = self.bytes[self.pos] == 1;
         self.pos += 1;

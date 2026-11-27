@@ -20,3 +20,16 @@ impl Point {
         (0..n_pts).map(|_| Point::read(r)).collect()
     }
 }
+
+#[derive(Debug, PartialEq)]
+pub(crate) struct MultiPoint {
+    pub(crate) points: Vec<Point>,
+}
+
+impl MultiPoint {
+    pub(super) fn read(r: &mut WkbReader) -> MultiPoint {
+        MultiPoint {
+            points: r.read_multi(Point::read),
+        }
+    }
+}
