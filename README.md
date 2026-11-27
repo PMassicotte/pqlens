@@ -34,3 +34,7 @@ export PATH="$HOME/.cargo/bin:$PATH"
 ## Contributing
 
 Human contributions are welcome. Please feel free to submit a pull request or an issue if you have any suggestions or improvements.
+
+## Resources
+
+- https://libgeos.org/specifications/wkb/
