@@ -1,10 +1,12 @@
+// https://libgeos.org/specifications/wkb/
+
 mod linestring;
 mod multipoints;
 mod point;
 mod polygon;
 mod wkb;
 
-pub(crate) use linestring::LineString;
+pub(crate) use linestring::{LineString, MultiLineString};
 pub(crate) use multipoints::MultiPoint;
 pub(crate) use point::Point;
 pub(crate) use polygon::Polygon;
@@ -17,6 +19,7 @@ pub(crate) enum Geometry {
     LineString(LineString),
     Polygon(Polygon),
     MultiPoint(MultiPoint),
+    MultiLineString(MultiLineString),
     UnimplementedType(u32),
 }
 
@@ -37,6 +40,7 @@ impl Geometry {
             2 => LineString::read(reader).into(),
             3 => Polygon::read(reader).into(),
             4 => MultiPoint::read(reader).into(),
+            5 => MultiLineString::read(reader).into(),
             other => Geometry::UnimplementedType(other),
         }
     }
@@ -63,6 +67,12 @@ impl From<Polygon> for Geometry {
 impl From<MultiPoint> for Geometry {
     fn from(mp: MultiPoint) -> Self {
         Geometry::MultiPoint(mp)
+    }
+}
+
+impl From<MultiLineString> for Geometry {
+    fn from(mp: MultiLineString) -> Self {
+        Geometry::MultiLineString(mp)
     }
 }
 
@@ -148,6 +158,28 @@ mod test {
             geometry,
             Geometry::MultiPoint(MultiPoint {
                 points: vec![Point { x: 1.0, y: 2.0 }, Point { x: 3.0, y: 4.0 }]
+            })
+        );
+    }
+
+    #[test]
+    fn parse_simple_multlinestrings() {
+        let hex = "01050000000200000001020000000200000000000000000000000000000000000000000000000000F03F000000000000F03F0102000000020000000000000000001040000000000000104000000000000014400000000000001440";
+
+        let bytes = hex_to_bytes(hex);
+        let geometry = Geometry::from_wkb(&bytes);
+
+        assert_eq!(
+            geometry,
+            Geometry::MultiLineString(MultiLineString {
+                linestrings: vec![
+                    LineString {
+                        points: vec![Point { x: 0.0, y: 0.0 }, Point { x: 1.0, y: 1.0 }]
+                    },
+                    LineString {
+                        points: vec![Point { x: 4.0, y: 4.0 }, Point { x: 5.0, y: 5.0 }]
+                    },
+                ]
             })
         );
     }

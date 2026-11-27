@@ -566,6 +566,21 @@ fn format_rows(
                                     .collect();
                                 format!("MULTIPOINT({})", coords.join(", "))
                             }
+                            Geometry::MultiLineString(nls) => {
+                                let lines: Vec<String> = nls
+                                    .linestrings
+                                    .iter()
+                                    .map(|ls| {
+                                        let coords: Vec<String> = ls
+                                            .points
+                                            .iter()
+                                            .map(|p| format!("{} {}", p.x, p.y))
+                                            .collect();
+                                        format!("({})", coords.join(", "))
+                                    })
+                                    .collect();
+                                format!("MULTILINESTRING({})", lines.join(", "))
+                            }
                             Geometry::UnimplementedType(ty) => {
                                 format!("Unsupported geometry type {ty}")
                             }
