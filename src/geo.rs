@@ -7,7 +7,7 @@ use std::fmt::{self, Display};
 
 pub(crate) use linestring::{LineString, MultiLineString};
 pub(crate) use point::{MultiPoint, Point};
-pub(crate) use polygon::Polygon;
+pub(crate) use polygon::{MultiPolygon, Polygon};
 
 use wkb::WkbReader;
 
@@ -18,6 +18,7 @@ pub(crate) enum Geometry {
     Polygon(Polygon),
     MultiPoint(MultiPoint),
     MultiLineString(MultiLineString),
+    MultiPolygon(MultiPolygon),
     UnimplementedType(u32),
 }
 
@@ -39,6 +40,7 @@ impl Geometry {
             3 => Polygon::read(reader).into(),
             4 => MultiPoint::read(reader).into(),
             5 => MultiLineString::read(reader).into(),
+            6 => MultiPolygon::read(reader).into(),
             other => Geometry::UnimplementedType(other),
         }
     }
@@ -55,16 +57,7 @@ impl Display for Geometry {
             }
             Geometry::Polygon(poly) => {
                 write!(f, "POLYGON(")?;
-
-                for (i, rings) in poly.rings.iter().enumerate() {
-                    if i > 0 {
-                        write!(f, ", ")?;
-                    }
-                    write!(f, "(")?;
-                    write_coords(f, rings)?;
-                    write!(f, ")")?;
-                }
-
+                write_rings(f, &poly.rings)?;
                 write!(f, ")")
             }
             Geometry::MultiPoint(mp) => {
@@ -86,6 +79,21 @@ impl Display for Geometry {
 
                 write!(f, ")")
             }
+            Geometry::MultiPolygon(mp) => {
+                write!(f, "MULTIPOLYGON(")?;
+
+                for (i, polygon) in mp.polygons.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, ", ")?;
+                    }
+
+                    write!(f, "(")?;
+                    write_rings(f, &polygon.rings)?;
+                    write!(f, ")")?;
+                }
+
+                write!(f, ")")
+            }
             Geometry::UnimplementedType(ty) => {
                 write!(f, "Unsupported geometry type {ty}")
             }
@@ -99,6 +107,20 @@ fn write_coords(f: &mut fmt::Formatter<'_>, points: &[Point]) -> fmt::Result {
             write!(f, ", ")?;
         }
         write!(f, "{} {}", p.x, p.y)?;
+    }
+
+    Ok(())
+}
+
+fn write_rings(f: &mut fmt::Formatter<'_>, rings: &[Vec<Point>]) -> fmt::Result {
+    for (ring_idx, pts) in rings.iter().enumerate() {
+        if ring_idx > 0 {
+            write!(f, ", ")?;
+        }
+
+        write!(f, "(")?;
+        write_coords(f, pts)?;
+        write!(f, ")")?;
     }
 
     Ok(())
@@ -131,6 +153,12 @@ impl From<MultiPoint> for Geometry {
 impl From<MultiLineString> for Geometry {
     fn from(mp: MultiLineString) -> Self {
         Geometry::MultiLineString(mp)
+    }
+}
+
+impl From<MultiPolygon> for Geometry {
+    fn from(mp: MultiPolygon) -> Self {
+        Geometry::MultiPolygon(mp)
     }
 }
 
@@ -253,5 +281,27 @@ mod test {
             geometry.to_string(),
             "MULTILINESTRING((0 0, 1 1), (4 4, 5 5))"
         );
+    }
+
+    #[test]
+    fn parse_simple_multipolygon() {
+        let hex = "0106000000010000000103000000010000000400000000000000000000000000000000000000000000000000F03F00000000000000000000000000000000000000000000F03F00000000000000000000000000000000";
+
+        let bytes = hex_to_bytes(hex);
+        let geometry = Geometry::from_wkb(&bytes);
+
+        let expected = Geometry::MultiPolygon(MultiPolygon {
+            polygons: vec![Polygon {
+                rings: vec![vec![
+                    Point { x: 0.0, y: 0.0 },
+                    Point { x: 1.0, y: 0.0 },
+                    Point { x: 0.0, y: 1.0 },
+                    Point { x: 0.0, y: 0.0 },
+                ]],
+            }],
+        });
+
+        assert_eq!(geometry, expected);
+        assert_eq!(geometry.to_string(), "MULTIPOLYGON(((0 0, 1 0, 0 1, 0 0)))");
     }
 }

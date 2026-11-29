@@ -14,3 +14,16 @@ impl Polygon {
         Polygon { rings }
     }
 }
+
+#[derive(Debug, PartialEq)]
+pub(crate) struct MultiPolygon {
+    pub(crate) polygons: Vec<Polygon>,
+}
+
+impl MultiPolygon {
+    pub(super) fn read(r: &mut WkbReader) -> MultiPolygon {
+        MultiPolygon {
+            polygons: r.read_multi(Polygon::read),
+        }
+    }
+}
