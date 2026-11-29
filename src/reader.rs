@@ -532,59 +532,7 @@ fn format_rows(
                         }
 
                         let wkb: &[u8] = array.value(row_index);
-                        let geom = Geometry::from_wkb(wkb);
-
-                        match geom {
-                            Geometry::Point(p) => format!("POINT({} {})", p.x, p.y),
-                            Geometry::LineString(ls) => {
-                                let coords: Vec<String> = ls
-                                    .points
-                                    .iter()
-                                    .map(|p| format!("{} {}", p.x, p.y))
-                                    .collect();
-                                format!("LINESTRING({})", coords.join(", "))
-                            }
-                            Geometry::Polygon(poly) => {
-                                let rings: Vec<String> = poly
-                                    .rings
-                                    .iter()
-                                    .map(|ring| {
-                                        let coords: Vec<String> = ring
-                                            .iter()
-                                            .map(|p| format!("{} {}", p.x, p.y))
-                                            .collect();
-                                        format!("({})", coords.join(", "))
-                                    })
-                                    .collect();
-                                format!("POLYGON({})", rings.join(", "))
-                            }
-                            Geometry::MultiPoint(np) => {
-                                let coords: Vec<String> = np
-                                    .points
-                                    .iter()
-                                    .map(|p| format!("{} {}", p.x, p.y))
-                                    .collect();
-                                format!("MULTIPOINT({})", coords.join(", "))
-                            }
-                            Geometry::MultiLineString(nls) => {
-                                let lines: Vec<String> = nls
-                                    .linestrings
-                                    .iter()
-                                    .map(|ls| {
-                                        let coords: Vec<String> = ls
-                                            .points
-                                            .iter()
-                                            .map(|p| format!("{} {}", p.x, p.y))
-                                            .collect();
-                                        format!("({})", coords.join(", "))
-                                    })
-                                    .collect();
-                                format!("MULTILINESTRING({})", lines.join(", "))
-                            }
-                            Geometry::UnimplementedType(ty) => {
-                                format!("Unsupported geometry type {ty}")
-                            }
-                        }
+                        Geometry::from_wkb(wkb).to_string()
                     } else {
                         formatter.value(row_index).to_string()
                     }

@@ -3,6 +3,8 @@ mod point;
 mod polygon;
 mod wkb;
 
+use std::fmt::{self, Display};
+
 pub(crate) use linestring::{LineString, MultiLineString};
 pub(crate) use point::{MultiPoint, Point};
 pub(crate) use polygon::Polygon;
@@ -40,6 +42,66 @@ impl Geometry {
             other => Geometry::UnimplementedType(other),
         }
     }
+}
+
+impl Display for Geometry {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Geometry::Point(p) => write!(f, "POINT({} {})", p.x, p.y),
+            Geometry::LineString(ls) => {
+                write!(f, "LINESTRING(")?;
+                write_coords(f, &ls.points)?;
+                write!(f, ")")
+            }
+            Geometry::Polygon(poly) => {
+                write!(f, "POLYGON(")?;
+
+                for (i, rings) in poly.rings.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, ", ")?;
+                    }
+                    write!(f, "(")?;
+                    write_coords(f, rings)?;
+                    write!(f, ")")?;
+                }
+
+                write!(f, ")")
+            }
+            Geometry::MultiPoint(mp) => {
+                write!(f, "MULTIPOINT(")?;
+                write_coords(f, &mp.points)?;
+                write!(f, ")")
+            }
+            Geometry::MultiLineString(mls) => {
+                write!(f, "MULTILINESTRING(")?;
+
+                for (i, ls) in mls.linestrings.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, ", ")?;
+                    }
+                    write!(f, "(")?;
+                    write_coords(f, &ls.points)?;
+                    write!(f, ")")?;
+                }
+
+                write!(f, ")")
+            }
+            Geometry::UnimplementedType(ty) => {
+                write!(f, "Unsupported geometry type {ty}")
+            }
+        }
+    }
+}
+
+fn write_coords(f: &mut fmt::Formatter<'_>, points: &[Point]) -> fmt::Result {
+    for (i, p) in points.iter().enumerate() {
+        if i > 0 {
+            write!(f, ", ")?;
+        }
+        write!(f, "{} {}", p.x, p.y)?;
+    }
+
+    Ok(())
 }
 
 impl From<Point> for Geometry {
@@ -90,12 +152,14 @@ mod test {
         let geometry = Geometry::from_wkb(&bytes);
 
         assert_eq!(geometry, Geometry::Point(Point { x: 1.0, y: 2.0 }));
+        assert_eq!(geometry.to_string(), "POINT(1 2)");
 
         let hex = "01010000000000000000c051c00000000000004540";
         let bytes = hex_to_bytes(hex);
         let geometry = Geometry::from_wkb(&bytes);
 
         assert_eq!(geometry, Geometry::Point(Point { x: -71.0, y: 42.0 }));
+        assert_eq!(geometry.to_string(), "POINT(-71 42)");
     }
 
     #[test]
@@ -111,6 +175,8 @@ mod test {
                 points: vec![Point { x: 1.0, y: 2.0 }, Point { x: 3.0, y: 4.0 }]
             })
         );
+
+        assert_eq!(geometry.to_string(), "LINESTRING(1 2, 3 4)");
     }
 
     #[test]
@@ -142,6 +208,10 @@ mod test {
         });
 
         assert_eq!(geometry, expected);
+        assert_eq!(
+            geometry.to_string(),
+            "POLYGON((0 0, 10 0, 10 10, 0 10, 0 0), (2 2, 4 2, 4 4, 2 4, 2 2))"
+        );
     }
 
     #[test]
@@ -177,6 +247,11 @@ mod test {
                     },
                 ]
             })
+        );
+
+        assert_eq!(
+            geometry.to_string(),
+            "MULTILINESTRING((0 0, 1 1), (4 4, 5 5))"
         );
     }
 }
