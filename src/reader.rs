@@ -519,7 +519,6 @@ fn format_rows(
                 .iter()
                 .enumerate()
                 .map(|(col_index, formatter)| {
-                    eprintln!("Encoding: {:?}", geo_info[col_index]);
                     if let Some(geo) = &geo_info[col_index]
                         && geo.encoding == "WKB"
                     {
