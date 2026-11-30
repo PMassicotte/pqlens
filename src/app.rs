@@ -10,6 +10,7 @@ pub struct App {
     pub show_keymaps: bool,
     pub show_user_input: bool,
     pub user_input: String,
+    pub show_cell_popup: bool,
 }
 
 impl App {
@@ -20,6 +21,7 @@ impl App {
             show_keymaps: false,
             show_user_input: false,
             user_input: String::new(),
+            show_cell_popup: false,
         };
 
         app.table_state.select_first();
@@ -46,6 +48,8 @@ impl App {
             KeyCode::Char('q') | KeyCode::Esc => {
                 if self.show_keymaps {
                     self.show_keymaps = false;
+                } else if self.show_cell_popup {
+                    self.show_cell_popup = false;
                 } else {
                     return Ok(true);
                 }
@@ -68,6 +72,7 @@ impl App {
                 }
             }
             KeyCode::Char('?') => self.show_keymaps = !self.show_keymaps,
+            KeyCode::Char('p') => self.show_cell_popup = !self.show_cell_popup,
             KeyCode::PageDown => {
                 self.preview.next_view()?;
                 self.table_state.select_first();
