@@ -1,3 +1,4 @@
+mod collection;
 mod linestring;
 mod point;
 mod polygon;
@@ -5,6 +6,7 @@ mod wkb;
 
 use std::fmt::{self, Display};
 
+pub(crate) use collection::GeometryCollection;
 pub(crate) use linestring::{LineString, MultiLineString};
 pub(crate) use point::{MultiPoint, Point};
 pub(crate) use polygon::{MultiPolygon, Polygon};
@@ -19,6 +21,7 @@ pub(crate) enum Geometry {
     MultiPoint(MultiPoint),
     MultiLineString(MultiLineString),
     MultiPolygon(MultiPolygon),
+    GeometryCollection(GeometryCollection),
     UnimplementedType(u32),
 }
 
@@ -41,6 +44,7 @@ impl Geometry {
             4 => MultiPoint::read(reader).into(),
             5 => MultiLineString::read(reader).into(),
             6 => MultiPolygon::read(reader).into(),
+            7 => GeometryCollection::read(reader).into(),
             other => Geometry::UnimplementedType(other),
         }
     }
@@ -90,6 +94,18 @@ impl Display for Geometry {
                     write!(f, "(")?;
                     write_rings(f, &polygon.rings)?;
                     write!(f, ")")?;
+                }
+
+                write!(f, ")")
+            }
+            Geometry::GeometryCollection(gc) => {
+                write!(f, "GEOMETRYCOLLECTION(")?;
+
+                for (i, geom) in gc.geometries.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, ", ")?;
+                    }
+                    write!(f, "{geom}")?;
                 }
 
                 write!(f, ")")
@@ -159,6 +175,12 @@ impl From<MultiLineString> for Geometry {
 impl From<MultiPolygon> for Geometry {
     fn from(mp: MultiPolygon) -> Self {
         Geometry::MultiPolygon(mp)
+    }
+}
+
+impl From<GeometryCollection> for Geometry {
+    fn from(gc: GeometryCollection) -> Self {
+        Geometry::GeometryCollection(gc)
     }
 }
 
@@ -303,5 +325,20 @@ mod test {
 
         assert_eq!(geometry, expected);
         assert_eq!(geometry.to_string(), "MULTIPOLYGON(((0 0, 1 0, 0 1, 0 0)))");
+    }
+
+    #[test]
+    fn parse_simple_geometry_collection() {
+        let hex = "0107000000020000000101000000000000000000F03F0000000000000040010200000002000000000000000000F03F000000000000004000000000000008400000000000001040";
+        let bytes = hex_to_bytes(hex);
+
+        let geometry = Geometry::from_wkb(&bytes);
+
+        //TODO: add assert on actual GeometryCollection
+
+        assert_eq!(
+            geometry.to_string(),
+            "GEOMETRYCOLLECTION(POINT(1 2), LINESTRING(1 2, 3 4))"
+        );
     }
 }
