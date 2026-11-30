@@ -3,10 +3,10 @@ use crate::keymaps::render_keymaps;
 use crate::reader::ParquetPreview;
 use crate::sorter::SortDir;
 use ratatui::Frame;
-use ratatui::layout::{Constraint, Layout, Position, Rect};
+use ratatui::layout::{Constraint, Flex, Layout, Position, Rect};
 use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::{Line, Span, Text};
-use ratatui::widgets::{Block, Cell, Clear, Paragraph, Row, Table, TableState};
+use ratatui::widgets::{Block, Cell, Clear, Paragraph, Row, Table, TableState, Wrap};
 
 /// Render the UI with a table.
 pub fn render(frame: &mut Frame, app: &mut App) {
@@ -43,6 +43,22 @@ pub fn render(frame: &mut Frame, app: &mut App) {
         render_keymaps(frame);
     }
 
+    if app.show_cell_popup {
+        let row_idx = app.table_state.selected().unwrap_or(0);
+        let col_idx = app.table_state.selected_column().unwrap_or(0);
+
+        let value = app
+            .preview
+            .rows()
+            .nth(row_idx)
+            .and_then(|row| row.get(col_idx))
+            .map_or("", String::as_str);
+
+        let colname = &app.preview.header()[col_idx];
+
+        render_cell_popup(frame, colname, value);
+    }
+
     if app.show_user_input {
         let colname = app.preview.header()[app.table_state.selected_column().unwrap_or(0)].clone();
         render_input_text(frame, &colname, &app.user_input);
@@ -67,6 +83,23 @@ fn render_input_text(frame: &mut Frame, colname: &str, user_input: &str) {
 
     frame.render_widget(Clear, bottom_right);
     frame.render_widget(textbox, bottom_right);
+}
+
+fn render_cell_popup(frame: &mut Frame, colname: &str, value: &str) {
+    let [area] = Layout::horizontal([Constraint::Percentage(60)])
+        .flex(Flex::Center)
+        .areas(frame.area());
+
+    let [area] = Layout::vertical([Constraint::Percentage(50)])
+        .flex(Flex::Center)
+        .areas(area);
+
+    let popup = Paragraph::new(value)
+        .wrap(Wrap { trim: false })
+        .block(Block::bordered().title(format!(" {colname} (Esc to close)")));
+
+    frame.render_widget(Clear, area);
+    frame.render_widget(popup, area);
 }
 
 /// Render a table with some rows and columns.

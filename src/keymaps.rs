@@ -20,6 +20,7 @@ const KEYMAPS: &[(&str, &str)] = &[
     ("d", "Filter by unique values"),
     ("/", "Filter by column"),
     ("c", "Clear filter"),
+    ("p", "Popup the current cell value"),
 ];
 
 pub fn render_keymaps(frame: &mut Frame) {
