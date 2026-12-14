@@ -12,6 +12,7 @@ use crate::app::App;
 use crate::ui::render;
 
 use clap::Parser;
+use color_eyre::eyre::Ok;
 use crossterm::event;
 
 #[derive(Parser)]
@@ -38,16 +39,16 @@ fn main() -> color_eyre::Result<()> {
     }
 
     ratatui::run(|terminal| {
-        loop {
+        while !app.should_quit {
             terminal.draw(|frame| {
                 render(frame, &mut app);
             })?;
 
-            if let Some(key) = event::read()?.as_key_press_event()
-                && app.handle_key(key)?
-            {
-                return Ok(());
+            if let Some(key) = event::read()?.as_key_press_event() {
+                app.handle_key(key)?;
             }
         }
+
+        Ok(())
     })
 }

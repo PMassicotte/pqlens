@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use crate::reader::ParquetPreview;
+use color_eyre::eyre::Ok;
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::widgets::TableState;
 
@@ -11,6 +12,7 @@ pub struct App {
     pub show_user_input: bool,
     pub user_input: String,
     pub show_cell_popup: bool,
+    pub should_quit: bool,
 }
 
 impl App {
@@ -22,6 +24,7 @@ impl App {
             show_user_input: false,
             user_input: String::new(),
             show_cell_popup: false,
+            should_quit: false,
         };
 
         app.table_state.select_first();
@@ -30,16 +33,16 @@ impl App {
         Ok(app)
     }
 
-    pub fn handle_key(&mut self, key: KeyEvent) -> color_eyre::Result<bool> {
+    pub fn handle_key(&mut self, key: KeyEvent) -> color_eyre::Result<()> {
         if self.show_user_input {
             self.handle_search_key(key.code)?;
-            return Ok(false);
+            return Ok(());
         }
 
         self.handle_normal_key(key.code)
     }
 
-    fn handle_normal_key(&mut self, code: KeyCode) -> color_eyre::Result<bool> {
+    fn handle_normal_key(&mut self, code: KeyCode) -> color_eyre::Result<()> {
         match code {
             KeyCode::Char('c') => {
                 self.preview.clear_filter()?;
@@ -51,7 +54,7 @@ impl App {
                 } else if self.show_cell_popup {
                     self.show_cell_popup = false;
                 } else {
-                    return Ok(true);
+                    self.should_quit = true;
                 }
             }
             KeyCode::Char('j') | KeyCode::Down => self.table_state.select_next(),
@@ -65,7 +68,7 @@ impl App {
                     self.preview.clear_filter()?;
                 } else {
                     let Some((row, col)) = self.table_state.selected_cell() else {
-                        return Ok(false);
+                        return Ok(());
                     };
 
                     self.preview.filter_by_cell(row, col)?;
@@ -101,7 +104,7 @@ impl App {
             _ => {}
         }
 
-        Ok(false)
+        Ok(())
     }
 
     fn handle_search_key(&mut self, code: KeyCode) -> color_eyre::Result<()> {
