@@ -15,8 +15,9 @@ use clap::Parser;
 use crossterm::event;
 
 #[derive(Parser)]
-#[command( version, long_about = None)]
+#[command(version, long_about = None)]
 struct Cli {
+    /// Input file
     filename: PathBuf,
 
     /// Show schema only
