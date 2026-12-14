@@ -5,6 +5,7 @@ use color_eyre::eyre::Ok;
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::widgets::TableState;
 
+#[allow(clippy::struct_excessive_bools)]
 pub struct App {
     pub preview: ParquetPreview,
     pub table_state: TableState,
